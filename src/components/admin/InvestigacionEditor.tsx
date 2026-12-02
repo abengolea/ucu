@@ -347,7 +347,7 @@ export function InvestigacionEditor({ mode, initialSlug }: InvestigacionEditorPr
               <span className="mt-1 text-xs text-slate-600">
                 {zipFiles.length
                   ? `${zipFiles.length} archivos listos para publicar`
-                  : 'Por ejemplo Observatorio_Adelantos_UCU.zip'}
+                  : 'Acepta el zip con carpeta sitio/, documentos e instrucciones'}
               </span>
               <input
                 ref={zipInputRef}

@@ -139,6 +139,21 @@ function rewriteLocalRefs(html, slug, rels) {
     out = out.replaceAll(`'${rel}'`, `'${dest}'`);
     out = out.replaceAll(`"./${rel}"`, `"${dest}"`);
     out = out.replaceAll(`'./${rel}'`, `'${dest}'`);
+    out = out.replaceAll(`url(${rel})`, `url(${dest})`);
+    out = out.replaceAll(`url("${rel}")`, `url("${dest}")`);
+    out = out.replaceAll(`url('${rel}')`, `url('${dest}')`);
+  }
+  const dirs = [
+    ...new Set(
+      rels
+        .map((rel) => rel.split('/')[0])
+        .filter((dir) => dir && rels.some((rel) => rel.startsWith(`${dir}/`)))
+    ),
+  ].sort((a, b) => b.length - a.length);
+  for (const dir of dirs) {
+    const dest = `${prefix}/${dir}/`;
+    out = out.replaceAll(`'${dir}/'`, `'${dest}'`);
+    out = out.replaceAll(`"${dir}/"`, `"${dest}"`);
   }
   return out;
 }
@@ -263,6 +278,16 @@ async function main() {
   });
   html = rewriteLocalRefs(html, slug, assets);
 
+  const TEXT_REWRITE_EXTS = new Set(['.css', '.htm', '.html', '.js', '.mjs', '.svg']);
+  for (const rel of assets) {
+    const ext = path.extname(rel).toLowerCase();
+    if (!TEXT_REWRITE_EXTS.has(ext)) continue;
+    const abs = path.join(dir, rel);
+    const buf = fs.readFileSync(abs);
+    if (buf.length > 120_000) continue;
+    fs.writeFileSync(abs, rewriteLocalRefs(buf.toString('utf8'), slug, assets));
+  }
+
   const missing = [...refs].filter((rel) => !assets.includes(rel) && !rel.endsWith('.b64.txt'));
   if (missing.length) {
     console.warn('Referencias sin archivo:', missing);
@@ -319,6 +344,11 @@ async function main() {
   }
 
   await db.collection('investigaciones').doc(slug).set(investigacion, { merge: true });
+
+  const publicHtml = path.join(rootDir, 'public', 'inv', slug, 'index.html');
+  fs.mkdirSync(path.dirname(publicHtml), { recursive: true });
+  fs.writeFileSync(publicHtml, html, 'utf8');
+
   console.log('Publicada: /investigaciones/' + slug);
   console.log('Archivos: /inv/' + slug + '/…');
 }

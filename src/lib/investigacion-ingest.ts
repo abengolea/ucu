@@ -40,6 +40,31 @@ function stripSharedFolder(paths: string[]): Map<string, string> {
   return new Map(paths.map((path) => [path, path.slice(first.length + 1)]));
 }
 
+function posixDirname(rel: string): string {
+  const i = rel.lastIndexOf('/');
+  return i === -1 ? '' : rel.slice(0, i);
+}
+
+/**
+ * El sitio es la carpeta del index.html. Ignora el wrapper (documentos/,
+ * instrucciones, SHA256) que traen los zips del Observatorio.
+ */
+export function rebaseFilesToHtmlRoot(
+  files: Map<string, Buffer>,
+  htmlRel: string
+): { files: Map<string, Buffer>; htmlRel: string } {
+  const dir = posixDirname(htmlRel);
+  if (!dir) return { files, htmlRel };
+  const prefix = `${dir}/`;
+  const out = new Map<string, Buffer>();
+  for (const [rel, buffer] of files) {
+    if (rel !== htmlRel && !rel.startsWith(prefix)) continue;
+    const next = rel.slice(prefix.length);
+    if (next) out.set(next, buffer);
+  }
+  return out.size ? { files: out, htmlRel: htmlRel.slice(prefix.length) } : { files, htmlRel };
+}
+
 function findHtmlRel(rels: string[]): string {
   const htmls = rels.filter((rel) => /\.html?$/i.test(rel));
   if (!htmls.length) {
@@ -120,6 +145,18 @@ function rewriteLocalRefs(text: string, slug: string, rels: string[]): string {
     out = out.replaceAll(`url("${rel}")`, `url("${dest}")`);
     out = out.replaceAll(`url('${rel}')`, `url('${dest}')`);
   }
+  const dirs = [
+    ...new Set(
+      rels
+        .map((rel) => rel.split('/')[0])
+        .filter((dir) => dir && rels.some((rel) => rel.startsWith(`${dir}/`)))
+    ),
+  ].sort((a, b) => b.length - a.length);
+  for (const dir of dirs) {
+    const dest = `${prefix}/${dir}/`;
+    out = out.replaceAll(`'${dir}/'`, `'${dest}'`);
+    out = out.replaceAll(`"${dir}/"`, `"${dest}"`);
+  }
   return out;
 }
 
@@ -168,10 +205,16 @@ export async function unpackInvestigacionZip(zipBuffer: Buffer): Promise<Unpacke
   }
   decodeB64Sidecars(files);
 
-  const htmlRel = findHtmlRel([...files.keys()]);
-  const html = stripClaudeRuntime(files.get(htmlRel)!.toString('utf8'));
+  const htmlRelRaw = findHtmlRel([...files.keys()]);
+  const rebased = rebaseFilesToHtmlRoot(files, htmlRelRaw);
+  const htmlRel = rebased.htmlRel;
+  const htmlFile = rebased.files.get(htmlRel);
+  if (!htmlFile) {
+    throw new Error('El zip no tiene un index.html usable.');
+  }
+  const html = stripClaudeRuntime(htmlFile.toString('utf8'));
   const meta = extractInvestigacionMeta(html);
-  return { html, htmlRel, files, title: meta.title, excerpt: meta.excerpt };
+  return { html, htmlRel, files: rebased.files, title: meta.title, excerpt: meta.excerpt };
 }
 
 export function rewriteInvestigacionBundle(
@@ -184,10 +227,12 @@ export function rewriteInvestigacionBundle(
   const assetRels = [...unpacked.files.keys()].filter((rel) => rel !== unpacked.htmlRel);
   const rewrittenFiles = new Map<string, Buffer>();
 
+  const TEXT_REWRITE_MAX_BYTES = 120_000;
+
   for (const rel of assetRels) {
     const buffer = unpacked.files.get(rel)!;
     const ext = rel.slice(rel.lastIndexOf('.')).toLowerCase();
-    if (TEXT_EXTS.has(ext)) {
+    if (TEXT_EXTS.has(ext) && buffer.length <= TEXT_REWRITE_MAX_BYTES) {
       const text = rewriteLocalRefs(buffer.toString('utf8'), safeSlug, assetRels);
       rewrittenFiles.set(rel, Buffer.from(text, 'utf8'));
     } else {
@@ -203,5 +248,7 @@ export function rewriteInvestigacionBundle(
 }
 
 export function suggestedSlugFromZipName(filename: string): string {
-  return slugify(filename.replace(/\.zip$/i, '')) || 'investigacion';
+  const raw = filename.replace(/\.zip$/i, '');
+  const withoutWrapper = raw.replace(/observatorio/gi, ' ').replace(/\bucu\b/gi, ' ');
+  return slugify(withoutWrapper) || slugify(raw) || 'investigacion';
 }
