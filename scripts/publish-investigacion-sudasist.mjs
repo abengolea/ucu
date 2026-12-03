@@ -26,9 +26,9 @@ const ZIP_PATH = 'C:\\Users\\Adrian\\Downloads\\Observatorio_UCU_Sudasist.zip';
 const EXTRACT_DIR = path.join(rootDir, 'tmp', 'observatorio-sudasist');
 const STAGE_DIR = path.join(rootDir, 'tmp', 'sudasist-ingest');
 
-const TITLE = 'La baja, a cambio del cierre: 331 reclamos contra Sudasist';
+const TITLE = 'Te dan de baja si cerrás el reclamo: 331 reclamos contra Sudasist';
 const EXCERPT =
-  'UCU relevó 331 fichas públicas sobre Sudasist. En 212 se desconoce el cargo o la contratación y en 246 se menciona la baja o el cese del cobro. En al menos 63, la baja o el cobro se vinculan con aceptar la solución.';
+  'En 212 de 331 fichas, la gente dice que nunca contrató este débito. En 63, Sudasist ató la baja a marcar el reclamo como resuelto: si no cerrás la queja, el cobro sigue.';
 
 function hasFlag(name) {
   return process.argv.includes(`--${name}`);
@@ -91,6 +91,14 @@ function copyDir(from, to) {
 
 function patchHtml(html) {
   let out = html.replace(
+    '<h1>En al menos 63 fichas, la baja o el cobro se vinculan con aceptar la solución.</h1>',
+    '<h1>Te dan de baja si cerrás el reclamo.</h1>'
+  );
+  out = out.replace(
+    '<p class="lead">UCU relevó 331 fichas públicas sobre Sudasist. En 212 se desconoce el cargo o la contratación y en 246 se menciona la baja o el cese del cobro.</p>',
+    '<p class="lead">UCU relevó 331 fichas públicas sobre Sudasist. En 212 se desconoce el cargo o la contratación y en 246 se menciona la baja. En 63, el perfil de la empresa ató el cese del cobro a marcar el caso como resuelto.</p>'
+  );
+  out = out.replace(
     'href="https://ucu.org.ar/" class="brand"',
     'href="/" target="_top" class="brand"'
   );

@@ -15,9 +15,9 @@ function barChart(){
 function quote(id,quoted){const c=claims.find(x=>x.local===id);if(![c.title,c.body,...c.comments.map(x=>x.body)].some(x=>x.includes(quoted)))throw Error('Revisar cita '+id);return '«'+quoted+'»'}
 function findings(){
  const examples=[
- ['28 bajas vinculadas al cierre','En 28 conversaciones revisadas, el perfil representante relacionó el trámite de baja con la aceptación o el cierre en el portal.',1,'la baja no ha sido efectiva y la misma se ha cancelado ya que no la aceptó.'],
- ['36 advertencias sobre el cobro','En 36 fichas, el perfil representante advirtió que el cargo continuaría con aumento si la propuesta no era aceptada. Una ficha también integra el grupo de 28.',null,null],
- ['4 reintegros informados','Entre las 58 fichas con menciones sobre reintegro, cuatro autores informaron haber recuperado dinero. Tres atribuyeron el resultado al banco o a la tarjeta.',250,'Si solucionaron me hicieron el reintegro de lo que me descontaron']
+ ['Sin cerrar el reclamo, no hay baja','En 28 fichas, Sudasist dijo que la baja no quedaba firme si el usuario no marcaba el caso como resuelto en el portal. Lo dijo el perfil de la empresa.',1,'la baja no ha sido efectiva y la misma se ha cancelado ya que no la aceptó.'],
+ ['Si no cerrás, el débito sigue y sube','En 36 fichas, el mismo perfil advirtió que el cargo continuaría con aumento si no aceptaban la solución. Una de esas fichas también está entre las 28.',null,null],
+ ['Casi nadie recuperó la plata','De 58 menciones de reintegro, solo cuatro autores dijeron que les devolvieron dinero. En tres, lo hizo el banco o la tarjeta, no Sudasist.',250,'Si solucionaron me hicieron el reintegro de lo que me descontaron']
  ];
  for(const info of examples){let [title,summary,id,excerpt]=info;if(!id){for(const c of claims.filter(c=>c.warning)){for(const msg of c.comments){const m=msg.body.match(/de no aceptarla,? el servicio se seguir[aá] cobrando con el aumento correspondiente/i);if(m){id=c.local;excerpt=m[0];break}}if(id)break}}
  const el=node('article',null,'finding');el.append(node('h3',title),node('p',summary));if(id){el.append(node('blockquote',quote(id,excerpt)));const button=node('button','Leer ficha UCU '+id);button.onclick=()=>openClaim(id);el.append(button)}$('patterns').append(el)}
