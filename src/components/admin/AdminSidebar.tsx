@@ -13,6 +13,7 @@ import {
   LogOut,
   MessageSquare,
   Plus,
+  Scale,
   Search,
   FileSearch,
   Users,
@@ -73,6 +74,10 @@ const NAV_SECTIONS: NavSection[] = [
         exact: true,
       },
       { href: '/admin/fallos/nuevo', label: 'Nuevo fallo', icon: Plus, permission: 'fallos:write', accent: 'blue' },
+      { href: '/admin/sanciones', label: 'Sanciones', icon: Scale, permission: 'sanciones:read' },
+      { href: '/admin/sanciones/importar', label: 'Importar sanciones', icon: Plus, permission: 'sanciones:write', accent: 'blue' },
+      { href: '/admin/sanciones/investigaciones', label: 'Investigaciones sanciones', icon: FileSearch, permission: 'sanciones:read' },
+      { href: '/admin/sanciones/informes', label: 'Informes de sanciones', icon: FileText, permission: 'sanciones:read' },
     ],
   },
   {

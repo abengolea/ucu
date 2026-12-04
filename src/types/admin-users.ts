@@ -10,6 +10,8 @@ export type AdminPermission =
   | 'comments:write'
   | 'fallos:read'
   | 'fallos:write'
+  | 'sanciones:read'
+  | 'sanciones:write'
   | 'reclamos:read'
   | 'reclamos:write'
   | 'users:read'

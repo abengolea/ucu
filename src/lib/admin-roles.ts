@@ -10,7 +10,7 @@ export const ADMIN_ROLE_LABELS: Record<AdminRole, string> = {
 export const ADMIN_ROLE_DESCRIPTIONS: Record<AdminRole, string> = {
   administrador: 'Acceso total al panel, incluyendo gestión de usuarios.',
   editor: 'Gestiona notas y comentarios del sitio.',
-  moderador: 'Gestiona fallos del observatorio.',
+  moderador: 'Gestiona fallos y sanciones administrativas del observatorio.',
   operador: 'Gestiona reclamos. Por defecto solo edita casos asignados.',
 };
 
@@ -22,13 +22,15 @@ const ROLE_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     'comments:write',
     'fallos:read',
     'fallos:write',
+    'sanciones:read',
+    'sanciones:write',
     'reclamos:read',
     'reclamos:write',
     'users:read',
     'users:write',
   ],
   editor: ['posts:read', 'posts:write', 'comments:read', 'comments:write'],
-  moderador: ['fallos:read', 'fallos:write'],
+  moderador: ['fallos:read', 'fallos:write', 'sanciones:read', 'sanciones:write'],
   operador: ['reclamos:read', 'reclamos:write'],
 };
 

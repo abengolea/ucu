@@ -40,6 +40,11 @@
     "build:reclamos-index:dry": "node scripts/build-reclamos-search-index.mjs --dry-run",
     "import:causas-catalogo": "node scripts/import-causas-catalogo.mjs",
     "import:causas-catalogo:dry": "node scripts/import-causas-catalogo.mjs --dry-run",
+    "tipificar:causas": "node scripts/tipificar-causas-ia.mjs",
+    "tipificar:causas:sample": "node scripts/tipificar-causas-ia.mjs --limit=20",
+    "tipificar:causas:apply": "node scripts/tipificar-causas-ia.mjs --apply",
+    "analizar:telecom": "node scripts/analizar-denuncias-empresa.mjs --empresa-id=11 --wide --ai",
+    "analizar:telecom:open": "node scripts/analizar-denuncias-empresa.mjs --empresa-id=11 --wide --ai --open",
     "asignar:otras-empresas": "node scripts/asignar-otras-empresas.mjs",
     "asignar:otras-empresas:apply": "node scripts/asignar-otras-empresas.mjs --apply",
     "build:fallos-index": "node scripts/build-fallos-search-index.mjs",
@@ -56,7 +61,9 @@
     "drive:watch": "node scripts/poll-drive-changes.mjs",
     "drive:watch:dry": "node scripts/poll-drive-changes.mjs --dry-run",
     "test:mp-pago-10": "node scripts/test-mp-pago-10.mjs",
-    "preview:informe-pdf": "npx tsx scripts/preview-informe-pdf.ts"
+    "preview:informe-pdf": "npx tsx scripts/preview-informe-pdf.ts",
+    "emit:informe-dev": "npx tsx scripts/emit-informe-dev.ts",
+    "test:email": "node scripts/send-test-email.mjs"
   },
   "dependencies": {
     "@tiptap/extension-image": "^3.31.3",
@@ -84,7 +91,8 @@
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.0.1",
     "tailwindcss": "^3.4.1",
-    "typescript": "^5"
+    "typescript": "^5",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@types/node": "^20",

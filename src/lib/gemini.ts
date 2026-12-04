@@ -137,7 +137,7 @@ async function postGemini(
   return { ok: response.ok, status: response.status, data };
 }
 
-async function callGeminiParts(
+export async function callGeminiParts(
   systemInstruction: string,
   parts: GeminiPart[],
   options?: { json?: boolean; temperature?: number }
@@ -186,10 +186,10 @@ async function callGeminiParts(
   return text;
 }
 
-async function callGemini(
+export async function callGemini(
   systemInstruction: string,
   userPrompt: string,
-  options?: { json?: boolean }
+  options?: { json?: boolean; temperature?: number }
 ): Promise<string> {
   return callGeminiParts(systemInstruction, [{ text: userPrompt }], options);
 }
@@ -725,4 +725,158 @@ Generá la síntesis para el informe pago.`;
     : [];
   if (!sintesis) throw new Error('Gemini no devolvió síntesis');
   return { sintesis, temas };
+}
+
+/** Un solo pase de IA con el universo completo de casos (modo B / preview). */
+export async function generateInformeSintesisFullPass(input: {
+  empresaNombre: string;
+  total: number;
+  rangoFechas: { desde: string | null; hasta: string | null };
+  porCausa: { causa: string; count: number }[];
+  casos: Array<{
+    id: number;
+    fecha?: string | null;
+    causas: string[];
+    resumen: string;
+    estado?: string | null;
+  }>;
+}): Promise<{
+  sintesis: string;
+  temas: string[];
+  lecturaExtendida: string;
+  patrones: string[];
+  raw: string;
+}> {
+  const system = `Sos analista de Usuarios y Consumidores Unidos (UCU), asociación argentina de defensa del consumidor.
+Analizás el universo completo de reclamos recibidos por UCU contra una empresa y redactás una lectura para el consumidor.
+Reglas:
+- Español argentino claro, tuteo ("vos").
+- Solo información que surja de los datos; no inventes cifras ni hechos.
+- No menciones DNI, nombres propios de personas, emails, teléfonos ni datos personales. Si aparecen en el texto, omitilos.
+- No afirmes ilegalidad, condena ni responsabilidad judicial: son reclamos recibidos por UCU.
+- Sé concreto: patrones, fricciones recurrentes, qué debería mirar un consumidor.
+- Respondé SOLO JSON con esta forma:
+{
+  "sintesis": "2 párrafos cortos, máx 900 caracteres, con \\n\\n entre párrafos (va al PDF corto)",
+  "temas": ["4 a 8 temas cortos"],
+  "lecturaExtendida": "3 a 6 párrafos más detallados (máx 3500 caracteres)",
+  "patrones": ["3 a 8 hallazgos concretos, una frase cada uno"]
+}`;
+
+  const causasTxt =
+    input.porCausa.filter((c) => c.causa !== 'Sin causa tipificada').length > 0
+      ? input.porCausa
+          .filter((c) => c.causa !== 'Sin causa tipificada')
+          .map((c) => `- ${c.causa}: ${c.count}`)
+          .join('\n')
+      : '- Sin causas tipificadas en el catálogo (muchos casos solo tienen resumen libre)';
+
+  const casosTxt = input.casos
+    .map((c) => {
+      const causas = c.causas.filter(Boolean).join('; ') || 'sin causa tipificada';
+      const fecha = (c.fecha || '').slice(0, 10) || '—';
+      const estado = c.estado?.trim() || '—';
+      const resumen = (c.resumen || '').trim().slice(0, 220) || '(sin resumen)';
+      return `#${c.id} | ${fecha} | ${estado} | Causas: ${causas} | ${resumen}`;
+    })
+    .join('\n');
+
+  const prompt = `Empresa: ${input.empresaNombre}
+Total de reclamos en este universo: ${input.total}
+Período: ${input.rangoFechas.desde ?? '—'} a ${input.rangoFechas.hasta ?? '—'}
+
+Causas tipificadas (agregado):
+${causasTxt}
+
+Universo completo de casos anonimizados (${input.casos.length} filas):
+${casosTxt || 'Sin casos.'}
+
+Generá la lectura completa (síntesis corta + lectura extendida + patrones).`;
+
+  const raw = await callGemini(system, prompt, { json: true });
+  const parsed = JSON.parse(raw) as {
+    sintesis?: string;
+    temas?: string[];
+    lecturaExtendida?: string;
+    patrones?: string[];
+  };
+  const sintesis = String(parsed.sintesis ?? '').trim();
+  const lecturaExtendida = String(parsed.lecturaExtendida ?? '').trim();
+  const temas = Array.isArray(parsed.temas)
+    ? parsed.temas.map(String).map((t) => t.trim()).filter(Boolean).slice(0, 8)
+    : [];
+  const patrones = Array.isArray(parsed.patrones)
+    ? parsed.patrones.map(String).map((t) => t.trim()).filter(Boolean).slice(0, 8)
+    : [];
+  if (!sintesis) throw new Error('Gemini no devolvió síntesis (full pass)');
+  return { sintesis, temas, lecturaExtendida, patrones, raw };
+}
+
+export type SocialCopySet = {
+  x: string;
+  facebook: string;
+  linkedin: string;
+  instagram: string;
+  whatsapp: string;
+  tiktok: string;
+};
+
+export async function generateSocialCopies(input: {
+  title: string;
+  excerpt: string;
+  contentPlain: string;
+  url: string;
+  handles?: Partial<SocialCopySet>;
+}): Promise<SocialCopySet> {
+  const system = `Sos el community manager de UCU (Usuarios y Consumidores Unidos), asociación argentina de defensa del consumidor.
+Redactás copys para difundir una nota del sitio. Cada red tiene su propia voz y límite.
+Reglas:
+- Español argentino, claro, institucional, sin alarmismo ni clickbait barato.
+- No inventes datos que no estén en la nota.
+- No uses emojis en exceso (máximo 1 si aporta).
+- Incluí el link SOLO donde el canal lo aprovecha (X, Facebook, LinkedIn, WhatsApp). En Instagram y TikTok no pongas la URL; en Instagram podés decir que el link está en la bio si hay handle.
+- X: máximo 260 caracteres contando que la URL ocupa 23. Una idea, sin hilos.
+- Facebook: 2 a 4 oraciones + llamado a leer.
+- LinkedIn: tono más formal, 1 párrafo, útil para profesionales y periodistas.
+- Instagram: epígrafe de feed (hasta 8 líneas), 3 a 5 hashtags relevantes al final.
+- WhatsApp: mensaje para reenviar, corto, con el link.
+- TikTok: caption corto como si acompañara un video (UCU no publica el video desde acá).
+- Respondé SOLO JSON con las claves: x, facebook, linkedin, instagram, whatsapp, tiktok.`;
+
+  const handles = input.handles
+    ? Object.entries(input.handles)
+        .filter(([, value]) => value)
+        .map(([network, handle]) => `${network}: @${handle}`)
+        .join(', ')
+    : 'sin handles cargados';
+
+  const cuerpo = input.contentPlain.slice(0, 3500);
+  const prompt = `Nota a difundir:
+Título: ${input.title}
+Bajada: ${input.excerpt || '(sin bajada)'}
+URL: ${input.url}
+Cuentas de UCU: ${handles}
+
+Cuerpo (recortado):
+${cuerpo || '(sin cuerpo)'}
+
+Devolvé JSON: { "x": "...", "facebook": "...", "linkedin": "...", "instagram": "...", "whatsapp": "...", "tiktok": "..." }`;
+
+  const raw = await callGemini(system, prompt, { json: true });
+  const parsed = JSON.parse(raw) as Partial<SocialCopySet>;
+  const required: (keyof SocialCopySet)[] = [
+    'x',
+    'facebook',
+    'linkedin',
+    'instagram',
+    'whatsapp',
+    'tiktok',
+  ];
+  const result = {} as SocialCopySet;
+  for (const key of required) {
+    const value = typeof parsed[key] === 'string' ? parsed[key].trim() : '';
+    if (!value) throw new Error('La IA no devolvió todos los textos');
+    result[key] = value;
+  }
+  return result;
 }

@@ -13,8 +13,18 @@ const DOORS = [
     accent: 'yellow' as const,
   },
   {
-    href: '/investigaciones',
+    href: '/observatorio/sanciones',
     index: '02',
+    eyebrow: 'Sanciones',
+    title: 'Sanciones administrativas',
+    body: 'Multas y actos de defensa del consumidor: empresas, prácticas, normas y montos. Filtros combinados y ficha por proveedor.',
+    cta: 'Entrar a las sanciones',
+    note: 'Pedimos cuenta para consultar',
+    accent: 'blue' as const,
+  },
+  {
+    href: '/investigaciones',
+    index: '03',
     eyebrow: 'Empresas',
     title: 'Observatorio de empresas',
     body: 'Análisis de compañías publicados por miembros de UCU, con datos y contexto. Consulta gratuita con registro.',
@@ -27,11 +37,13 @@ const DOORS = [
 const accentBar = {
   yellow: 'bg-ucu-yellow',
   magenta: 'bg-ucu-magenta',
+  blue: 'bg-ucu-blue',
 };
 
 const accentIndex = {
   yellow: 'text-ucu-yellow',
   magenta: 'text-ucu-magenta',
+  blue: 'text-ucu-blue',
 };
 
 export function ObservatorioHubHero() {
@@ -56,7 +68,7 @@ export function ObservatorioHubHero() {
           Observatorio
         </h1>
         <p className="max-w-xl font-serif text-base leading-relaxed text-white/80 md:text-lg">
-          Fallos judiciales de consumo y análisis de empresas.
+          Fallos judiciales, sanciones administrativas y análisis de empresas.
         </p>
       </div>
     </section>
@@ -65,7 +77,7 @@ export function ObservatorioHubHero() {
 
 export function ObservatorioDoors() {
   return (
-    <div className="grid gap-4 md:grid-cols-2 md:gap-5">
+    <div className="grid gap-4 md:grid-cols-2 md:gap-5 xl:grid-cols-3">
       {DOORS.map((door) => (
         <Link
           key={door.href}

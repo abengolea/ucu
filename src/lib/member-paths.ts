@@ -66,6 +66,14 @@ export function authGateCopy(nextPath?: string | null): {
         'El Observatorio de empresas publica análisis de compañías hechos por miembros de UCU. Es gratuito: ingresá con Google o con email y contraseña.',
     };
   }
+  if (next.startsWith('/observatorio/sanciones')) {
+    return {
+      eyebrow: 'Observatorio de sanciones',
+      title: 'Registrate para consultar las sanciones administrativas',
+      description:
+        'El Observatorio de sanciones reúne multas y actos de defensa del consumidor. Es gratuito: ingresá con Google o con email y contraseña.',
+    };
+  }
   if (next.startsWith('/observatorio')) {
     return {
       eyebrow: 'Observatorio de fallos',
